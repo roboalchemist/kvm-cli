@@ -152,6 +152,9 @@ LED).`,
 }
 
 func runHIDStatus(cmd *cobra.Command, args []string) error {
+	if deviceIsJetKVM(cmd) {
+		return jetkvmHIDStatusCmd.RunE(cmd, args)
+	}
 	client, err := NewClient(cmd)
 	if err != nil {
 		return err
@@ -210,6 +213,10 @@ ControlLeft, CapsLock, F5, ...). Friendly aliases such as 'ctrl', 'enter',
 }
 
 func runHIDKey(cmd *cobra.Command, args []string) error {
+	if deviceIsJetKVM(cmd) {
+		jetkvmKeyDown, jetkvmKeyUp = hidKeyDown, hidKeyUp
+		return jetkvmHIDKeyCmd.RunE(cmd, args)
+	}
 	switch {
 	case hidKeyDown && hidKeyUp:
 		return output.NewCodedError("USAGE", "--down and --up are mutually exclusive")
@@ -246,6 +253,9 @@ Keys are joined with '+'. Each part accepts the same names as 'hid key'.`,
 }
 
 func runHIDCombo(cmd *cobra.Command, args []string) error {
+	if deviceIsJetKVM(cmd) {
+		return jetkvmHIDComboCmd.RunE(cmd, args)
+	}
 	keys, err := parseCombo(args[0])
 	if err != nil {
 		return output.NewCodedError("USAGE", err.Error())
@@ -293,6 +303,10 @@ named key use 'hid key'.`,
 }
 
 func runHIDType(cmd *cobra.Command, args []string) error {
+	if deviceIsJetKVM(cmd) {
+		jetkvmTypeFile, jetkvmTypeEnt = hidTypeFile, hidTypeEnter
+		return jetkvmHIDTypeCmd.RunE(cmd, args)
+	}
 	var text string
 	switch {
 	case hidTypeFile != "":
@@ -368,6 +382,10 @@ For multi-line input, --enter, or --file use 'hid type'.`,
 }
 
 func runHIDPrint(cmd *cobra.Command, args []string) error {
+	if deviceIsJetKVM(cmd) {
+		jetkvmTypeFile, jetkvmTypeEnt = "", false
+		return jetkvmHIDTypeCmd.RunE(cmd, args)
+	}
 	text := args[0]
 	keymap := hidPrintKeymap
 	return hidDo(cmd, func(c *ws.Client) error {
@@ -386,6 +404,9 @@ var hidKeysCmd = &cobra.Command{
 }
 
 func runHIDKeys(cmd *cobra.Command, args []string) error {
+	if deviceIsJetKVM(cmd) {
+		return jetkvmKeysCmd.RunE(cmd, args)
+	}
 	keys := ws.ValidKeys()
 	rows := make([][]string, 0, len(keys))
 	for _, k := range keys {
@@ -416,6 +437,13 @@ The aliases 'absolute' and 'relative' map to usb and usb_rel.`,
 }
 
 func runHIDSetMouseOutput(cmd *cobra.Command, args []string) error {
+	if deviceIsJetKVM(cmd) {
+		// The Mini reports both absolute and relative movement on every
+		// channel, so there is no output mode to switch. Keep scripts working.
+		fmt.Fprintln(cmd.ErrOrStderr(),
+			"note: the JetKVM Mini has no mouse-output mode; use 'hid mouse move --relative' for relative movement")
+		return nil
+	}
 	mode := strings.TrimSpace(args[0])
 	switch strings.ToLower(mode) {
 	case "absolute", "abs":
@@ -485,6 +513,11 @@ func runHIDMouseMove(cmd *cobra.Command, args []string) error {
 		return output.NewCodedError("USAGE", "--relative and --pct are mutually exclusive")
 	}
 
+	if deviceIsJetKVM(cmd) {
+		jetkvmMouseRelative, jetkvmMousePct = hidMouseRelative, hidMousePct
+		return jetkvmHIDMouseMoveCmd.RunE(cmd, pos)
+	}
+
 	return hidDo(cmd, func(c *ws.Client) error {
 		switch {
 		case hidMouseRelative:
@@ -517,6 +550,15 @@ by 'hid mouse click'. Use --at-pct X,Y to move by percentage (0..100) instead.`,
 		button := args[0]
 		if hidMouseClickAt != "" && hidMouseClickPct {
 			return output.NewCodedError("USAGE", "--at and --at-pct are mutually exclusive")
+		}
+		if deviceIsJetKVM(cmd) {
+			jetkvmMouseAt = hidMouseClickAt
+			jetkvmMouseAtPctValue = ""
+			if hidMouseClickPct {
+				jetkvmMouseAt = ""
+				jetkvmMouseAtPctValue = hidMouseClickAt
+			}
+			return jetkvmHIDMouseClickCmd.RunE(cmd, args)
 		}
 		if hidMouseClickAt == "" {
 			return hidDo(cmd, func(c *ws.Client) error { return c.MouseClick(button) })
@@ -604,6 +646,9 @@ var hidMouseWheelCmd = &cobra.Command{
 		dy, err := strconv.Atoi(pos[1])
 		if err != nil {
 			return output.NewCodedError("USAGE", fmt.Sprintf("invalid dy %q: %v", pos[1], err))
+		}
+		if deviceIsJetKVM(cmd) {
+			return jetkvmHIDMouseWheelCmd.RunE(cmd, pos)
 		}
 		return hidDo(cmd, func(c *ws.Client) error { return c.MouseWheel(dx, dy) })
 	},

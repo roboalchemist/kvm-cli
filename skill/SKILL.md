@@ -1,6 +1,6 @@
 ---
 name: kvm-cli
-description: Control a remote computer through the GL.iNet Comet PoE Remote KVM (GL-RM1PE) — capture screenshots, inject keyboard/mouse HID input, manage virtual media, and control ATX power. Use when driving a machine over a PiKVM-compatible remote KVM for computer-use automation.
+description: Control a remote computer through the GL.iNet Comet PoE Remote KVM (GL-RM1PE) or a JetKVM Mini — capture screenshots, inject keyboard/mouse HID input, manage virtual media, and control power. Use when driving a machine over a PiKVM-compatible or JetKVM remote KVM for computer-use automation.
 scope: both
 allowed-tools: Bash(kvm-cli:*)
 ---
@@ -9,8 +9,10 @@ allowed-tools: Bash(kvm-cli:*)
 
 Agent-first CLI for the **GL.iNet Comet PoE Remote KVM (GL-RM1PE)** — a
 PiKVM-based device that exposes a REST API, a WebSocket HID channel, and a JPEG
-snapshot endpoint. It lets an agent see and drive a remote machine's screen and
-keyboard/mouse, just like a physical operator sitting in front of it.
+snapshot endpoint — and for the **JetKVM Mini** (ESP32-P4, HTTP login + a
+WebRTC session with H.264 video and JSON-RPC/HID data channels). It lets an
+agent see and drive a remote machine's screen and keyboard/mouse, just like a
+physical operator sitting in front of it.
 
 The core computer-use surface:
 
@@ -103,6 +105,40 @@ set `KVM_TLS_STRICT=1` to require a valid certificate.
   tab-separated values; `--format table|json|plaintext|yaml` selects a mode.
 - `--fields a,b` projects JSON keys; `--jq '<expr>'` filters JSON.
 - Full schema, env vars, and defaults: [docs/config.md](../../docs/config.md).
+
+## JetKVM Mini
+
+A JetKVM Mini uses the same credential chain but has **no username** — pass
+`KVM_URL` and `KVM_PASSWORD` only. The shared verbs auto-detect the family
+(`--type auto|glkvm|jetkvm`), so the computer-use loop above works unchanged:
+
+```bash
+export KVM_URL=http://192.168.0.248
+export KVM_PASSWORD="$(op read 'op://Agents/jetkvm-w1/password')"
+
+kvm-cli info --json                 # full device document
+kvm-cli screenshot -o /tmp/shot.jpg # H.264 -> JPEG (requires ffmpeg)
+kvm-cli hid type "hello" --enter
+kvm-cli hid mouse click left --at 400,300
+```
+
+JetKVM-specific tree (anything the shared verbs do not cover):
+
+```bash
+kvm-cli jetkvm status                 # identity/firmware/network/USB/stream
+kvm-cli jetkvm methods                # every JSON-RPC method (130) + params
+kvm-cli jetkvm rpc getVideoState      # call any method directly
+kvm-cli jetkvm events --seconds 10    # notification stream (JSON lines)
+kvm-cli jetkvm video status
+kvm-cli jetkvm media mount URL --mode disk
+kvm-cli jetkvm power wake             # Wake-on-LAN (the Mini has no ATX)
+```
+
+Notes:
+
+- Screenshots need `ffmpeg` on `PATH` (or `KVM_FFMPEG`); the Mini streams H.264.
+- The Mini serves **one WebRTC session**; opening a new one replaces the old.
+- Full API map and command reference: [docs/jetkvm.md](../../docs/jetkvm.md).
 
 ## Quick start
 
@@ -478,6 +514,7 @@ Review the dry-run output before adding `--yes`.
 
 | Group | Purpose |
 |-------|---------|
+| `jetkvm` | JetKVM Mini surface: status/info/methods/rpc/events/screenshot/hid/video/network/usb/display/storage/media/power/tailscale/mqtt/update/cloud/macros/jiggler/edid/system/auth |
 | `auth` | Log in, check session, status, logout |
 | `info` | Device information document |
 | `system` | Read information; write network/config/param/ssl-cert |

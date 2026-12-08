@@ -135,6 +135,7 @@ removes a key and restores its built-in default.
 | `KVM_GROUNDING_MODEL` | — | `grounding_model` | `omniparser` |
 | `KVM_PLANNER_MODEL` | — | `planner_model` | `hemmingway` |
 | `KVM_SCRATCH_DIR` | — | `scratch_dir` | `/tmp/kvmshot` |
+| `KVM_FFMPEG` | — | JetKVM screenshot decoder | `/opt/homebrew/bin/ffmpeg` |
 | `NO_COLOR` | — | colour output | any value |
 
 ### Notes
@@ -151,6 +152,12 @@ removes a key and restores its built-in default.
   `env/GLKVM_URL`, `env/GLKVM_USERNAME`, `env/GLKVM_PASSWORD`,
   `env/GLKVM_TIMEOUT`, and `env/GLKVM_INSECURE`. Lookups are silent and bounded
   by a 10-second timeout; a locked or missing store is ignored.
+- **JetKVM Mini** — a JetKVM Mini uses the same URL/password keys but has no
+  username (`KVM_USERNAME` is ignored). `--type auto|glkvm|jetkvm` overrides the
+  automatic device-family probe (`GET /device/status`).
+  `KVM_FFMPEG` selects the ffmpeg binary used to decode JetKVM H.264 frames for
+  `screenshot` (default: `ffmpeg` on `PATH`). See
+  [jetkvm.md](jetkvm.md) for the protocol and command reference.
 - **CUA keys** — `KVM_MODELS_URL`, `KVM_GROUNDING_MODEL` and
   `KVM_PLANNER_MODEL` override the matching `kvm-cli cua` config keys;
   `KVM_SCRATCH_DIR` sets the scratch directory for `cua` and for the

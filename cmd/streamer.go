@@ -113,6 +113,14 @@ stop.`,
   kvm-cli streamer snapshot -o - > /tmp/screen.jpg
   kvm-cli streamer snapshot --keep-alive`,
 	RunE: func(cmd *cobra.Command, args []string) error {
+		if deviceIsJetKVM(cmd) {
+			if flagStreamerSnapFrames > 1 || flagStreamerSnapKeepAlive {
+				return output.NewCodedError("USAGE",
+					"--frames and --keep-alive are not supported on a JetKVM device")
+			}
+			flagShotOutput = flagStreamerSnapOutput
+			return jetkvmScreenshotCmd.RunE(cmd, args)
+		}
 		return shotCapture(cmd, shotOptions{
 			Output:    flagStreamerSnapOutput,
 			Frames:    flagStreamerSnapFrames,
@@ -142,6 +150,9 @@ flags you pass are sent.
 }
 
 func runStreamerStatus(cmd *cobra.Command, args []string) error {
+	if deviceIsJetKVM(cmd) {
+		return jetkvmVideoStatusCmd.RunE(cmd, args)
+	}
 	client, err := NewClient(cmd)
 	if err != nil {
 		return err

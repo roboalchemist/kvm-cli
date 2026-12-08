@@ -31,6 +31,9 @@ func init() {
 }
 
 func runInfo(cmd *cobra.Command, args []string) error {
+	if deviceIsJetKVM(cmd) {
+		return jetkvmInfoCmd.RunE(cmd, args)
+	}
 	client, err := NewClient(cmd)
 	if err != nil {
 		return cliDeviceError(err)

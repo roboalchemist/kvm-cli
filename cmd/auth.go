@@ -73,6 +73,29 @@ func init() {
 }
 
 func runAuthLogin(cmd *cobra.Command, args []string) error {
+	if deviceIsJetKVM(cmd) {
+		client, err := jetkvmClient(cmd)
+		if err != nil {
+			return err
+		}
+		device, err := client.Device(commandContext(cmd))
+		if err != nil {
+			return cliJetKVMError(err)
+		}
+		baseURL := redact.URL(client.BaseURL())
+		data := map[string]any{
+			"status":        "logged_in",
+			"url":           baseURL,
+			"authenticated": true,
+			"device_id":     device.DeviceID,
+			"auth_mode":     device.AuthMode,
+		}
+		td := output.TableData{
+			Headers: []string{"STATUS", "URL", "DEVICE", "AUTH MODE"},
+			Rows:    [][]string{{"logged_in", baseURL, device.DeviceID, device.AuthMode}},
+		}
+		return output.Render(td, data, GetOutputOptions())
+	}
 	creds, err := resolveAuthCreds(cmd)
 	if err != nil {
 		return err
@@ -109,6 +132,19 @@ func runAuthLogin(cmd *cobra.Command, args []string) error {
 }
 
 func runAuthLogout(cmd *cobra.Command, args []string) error {
+	if deviceIsJetKVM(cmd) {
+		client, err := jetkvmClient(cmd)
+		if err != nil {
+			return err
+		}
+		if err := client.Logout(commandContext(cmd)); err != nil {
+			return cliJetKVMError(err)
+		}
+		baseURL := redact.URL(client.BaseURL())
+		data := map[string]any{"status": "logged_out", "url": baseURL}
+		td := output.TableData{Headers: []string{"STATUS", "URL"}, Rows: [][]string{{"logged_out", baseURL}}}
+		return output.Render(td, data, GetOutputOptions())
+	}
 	client, err := NewClient(cmd)
 	if err != nil {
 		return cliDeviceError(err)
@@ -128,6 +164,9 @@ func runAuthLogout(cmd *cobra.Command, args []string) error {
 }
 
 func runAuthCheck(cmd *cobra.Command, args []string) error {
+	if deviceIsJetKVM(cmd) {
+		return jetkvmAuthCheckCmd.RunE(cmd, args)
+	}
 	client, err := NewClient(cmd)
 	if err != nil {
 		return cliDeviceError(err)

@@ -12,6 +12,24 @@ JSON-addressable. It also ships a built-in computer-use assistance (`cua`) flow
 that grounds a screenshot into numbered UI elements and resolves a
 natural-language instruction to a click via an external models platform.
 
+It also supports the **JetKVM Mini** (ESP32-P4, <https://github.com/jetkvm/mini>)
+through the `jetkvm` command group. The Mini speaks a different protocol (HTTP
+login + a WebRTC session carrying H.264 video and JSON-RPC/HID data channels),
+so its full API, protocol details and command reference live in
+[docs/jetkvm.md](docs/jetkvm.md). The shared agent verbs (`info`, `screenshot`,
+`hid`, `auth`) auto-detect the device family:
+
+```bash
+export KVM_URL=http://192.168.0.248          # JetKVM Mini, no username
+export KVM_PASSWORD="$(op read 'op://Agents/jetkvm-w1/password')"
+
+kvm-cli info --json                          # works on GLKVM and JetKVM
+kvm-cli screenshot -o /tmp/shot.jpg          # JetKVM: H.264 -> JPEG via ffmpeg
+kvm-cli hid type "hello" --enter
+kvm-cli jetkvm status                        # JetKVM-specific tree
+kvm-cli jetkvm methods                       # every JSON-RPC method
+```
+
 ## Installation
 
 ### Homebrew
@@ -76,6 +94,10 @@ kvm-cli auth check       # exits non-zero if the session is rejected
 > back to insecure TLS with a warning. Pass `--insecure` to skip the first
 > attempt, or set `KVM_TLS_STRICT=1` to require a valid certificate.
 
+> The JetKVM Mini has no username. Use `KVM_URL` + `KVM_PASSWORD` (or the config
+> file); `--username` is ignored for it. Device-family detection is automatic;
+> force it with `--type glkvm` or `--type jetkvm`.
+
 See [docs/config.md](docs/config.md) for the full config schema, every
 environment variable, and defaults.
 
@@ -109,6 +131,13 @@ kvm-cli hid mouse wheel 0 -3
 # Power (see the ATX caveat below)
 kvm-cli atx status
 kvm-cli atx power --long --yes
+
+# JetKVM Mini (see docs/jetkvm.md)
+kvm-cli jetkvm status
+kvm-cli jetkvm info --json
+kvm-cli jetkvm hid type "hello" --enter
+kvm-cli jetkvm rpc getVideoState
+kvm-cli jetkvm methods
 
 # Virtual media
 kvm-cli msd status
@@ -348,6 +377,7 @@ Exit codes: `0` success, `1` user/runtime error, `2` usage error.
 
 ## Documentation
 
+- [docs/jetkvm.md](docs/jetkvm.md) — JetKVM Mini protocol, API map, command reference
 - [docs/config.md](docs/config.md) — config file schema, env vars, credential chain, defaults
 - [skill/SKILL.md](skill/SKILL.md) — Claude Code / agent skill (install with `kvm-cli skill add`)
 - [skill/reference/commands.md](skill/reference/commands.md) — complete command reference

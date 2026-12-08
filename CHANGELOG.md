@@ -6,6 +6,34 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **JetKVM Mini support** (`https://github.com/jetkvm/mini`, ESP32-P4): a new
+  `pkg/jetkvm` client and the `kvm-cli jetkvm` command tree. The Mini speaks
+  HTTP login (`/auth/login-local`) plus a WebRTC session carrying H.264 video
+  and JSON-RPC/HID data channels, so this adds:
+  - HTTP client: password login, `/device`, `/device/status`, `/diagnostics`
+    (ZIP), `/webrtc/stats`, and the HTTP signalling API
+    (`/webrtc/session|events|signal`).
+  - WebRTC peer (pion) with the DTLS answering role forced to server (the
+    Mini's `esp_peer` runs DTLS/SCTP as client), the `rpc` and `hidrpc` data
+    channels, JSON-RPC request/response + notification stream, and HID RPC v1
+    (keyboard, keypress, absolute/relative mouse, wheel, macros).
+  - Screenshot capture: H.264 RTP depacketization into an IDR access unit and
+    JPEG decoding with `ffmpeg` (`KVM_FFMPEG` overrides the binary).
+  - A typed command surface covering the firmware's whole API: `status`,
+    `info`, `methods`, `keys`, `rpc`, `events`, `screenshot`, `hid`,
+    `video`, `network`, `usb`, `display`, `storage`, `media`, `power`,
+    `tailscale`, `mqtt`, `update`, `cloud`, `macros`, `jiggler`, `edid`,
+    `system`, `auth`. `jetkvm methods` lists all 130 JSON-RPC methods;
+    `jetkvm rpc METHOD` calls any of them.
+  - Device-family autodetection for the shared `info`, `screenshot`, `hid` and
+    `auth` verbs (probe of `/device/status`), with `--type auto|glkvm|jetkvm`
+    to override.
+  - Docs: `docs/jetkvm.md` (protocol, method catalog, command reference,
+    differences from GLKVM); live integration tests behind the `integration`
+    build tag (`go test -tags=integration ./pkg/jetkvm`).
+
 ## [0.6.0]
 
 ### Added

@@ -222,6 +222,7 @@ var (
 	flagInsecure   bool
 	flagVersion    bool
 	flagScratchDir string
+	flagDeviceType string
 )
 
 const (
@@ -350,6 +351,7 @@ func init() {
 	pf.DurationVar(&flagTimeout, "timeout", 30*time.Second, "HTTP request timeout")
 	pf.BoolVar(&flagInsecure, "insecure", false, "Skip TLS certificate verification")
 	pf.StringVar(&flagScratchDir, "scratch-dir", "", "Directory for transient screenshots/artifacts (env: KVM_SCRATCH_DIR)")
+	pf.StringVar(&flagDeviceType, "type", "auto", "Device family for shared commands: auto|glkvm|jetkvm")
 
 	// GNU §4.8.1: --version uses -V (capital); -v is reserved for --verbose.
 	// Bind the flag to flagVersion so PersistentPreRunE can honour it on any

@@ -6,6 +6,7 @@ command, flag, default, and example below matches the binary's `--help` output.
 - [Global flags](#global-flags)
 - [Built-ins](#built-ins-docs-version-man-completion-skill-config)
 - [auth](#auth) · [info](#info) · [system](#system)
+- [jetkvm](#jetkvm-jetkvm-mini) — the JetKVM Mini command tree
 - [screenshot](#screenshot) · [streamer](#streamer) · [hid](#hid-keyboard--mouse) · [atx](#atx) · [cua](#cua-computer-use-assistance)
 - [vnc](#vnc) · [rustdesk](#rustdesk)
 - [msd](#msd) · [wol](#wol) · [switch](#switch) · [screen](#screen)
@@ -183,6 +184,92 @@ persisted session.
 kvm-cli auth logout
 kvm-cli auth logout --json
 ```
+
+---
+
+## jetkvm (JetKVM Mini)
+
+Commands for the JetKVM Mini (ESP32-P4, <https://github.com/jetkvm/mini>). The
+Mini has no username and speaks HTTP + WebRTC JSON-RPC instead of the GLKVM REST
+API; see [docs/jetkvm.md](../../docs/jetkvm.md) for the protocol and the full
+130-method catalog.
+
+The shared `info`, `screenshot`, `hid` and `auth` commands auto-detect a JetKVM
+Mini (`--type auto`, the default) and route to the equivalents below.
+
+### Connection and discovery
+
+| Command | Description |
+|---------|-------------|
+| `jetkvm status` | Fast HTTP-only summary: identity, firmware, network, USB, stream, memory |
+| `jetkvm info` | Full document (HTTP + one session): diagnostics, transport stats, version, capabilities, video, network, USB, HID |
+| `jetkvm methods` | Table of every JSON-RPC method: name, params, mutates, summary |
+| `jetkvm keys` | DOM key code → USB HID usage ID |
+| `jetkvm rpc METHOD [JSON]` | Call any JSON-RPC method. `--params '<json>'` or repeated `--param k=v` (values parsed as JSON) |
+| `jetkvm events` | Stream JSON-RPC notifications as JSON lines. `--seconds N` (default 5), `--count N` |
+| `jetkvm auth status` | Resolved URL, session validity, device id, auth mode |
+| `jetkvm auth check` | Exit non-zero unless the session is valid |
+
+```bash
+kvm-cli jetkvm rpc getVideoState
+kvm-cli jetkvm rpc setJigglerState --param enabled=true
+kvm-cli jetkvm rpc absMouseReport '{"x":16000,"y":9000,"buttons":1}'
+kvm-cli jetkvm events --count 5
+```
+
+### Screen and input
+
+| Command | Description |
+|---------|-------------|
+| `jetkvm screenshot` | Capture a JPEG from the H.264 stream (`-o FILE`/`-o -`, `--region`, `--scale`) |
+| `jetkvm hid status` | Keyboard LEDs, key-down state, macro state, USB state |
+| `jetkvm hid keys` | Key code list |
+| `jetkvm hid key NAME` | Tap a key; `--down` holds, `--up` releases |
+| `jetkvm hid combo KEYS` | Press in order, release in reverse (`ctrl+alt+del`) |
+| `jetkvm hid type [TEXT]` | Type text (US layout); `--file`, `--enter`, `--delay` |
+| `jetkvm hid mouse move X Y` | Absolute pixels; `--pct` 0..100; `--relative` deltas |
+| `jetkvm hid mouse click BUTTON` | `left|middle|right|back|forward`; `--at X,Y`, `--at-pct X,Y` |
+| `jetkvm hid mouse down/up BUTTON` | Hold/release a button |
+| `jetkvm hid mouse wheel DX DY` | Scroll (positive DY scrolls up) |
+| `jetkvm hid macro-cancel` | Stop a playing macro |
+
+Screenshots need `ffmpeg` on `PATH` or `KVM_FFMPEG`; the Mini streams H.264.
+
+### Video, display, EDID
+
+`jetkvm video status|quality [F]|codec [C]|codecs|pause [--off]|sleep [S]|--off|log`
+`jetkvm display status|rotation [D]|backlight [0..255]|schedule`
+`jetkvm edid get|presets|set VALUE`
+
+### Network and Wi-Fi
+
+`jetkvm network status|settings|public-ip|dhcp-renew`
+`jetkvm network wifi scan|connect SSID [--password P]|forget SSID|band [BAND]`
+`jetkvm network hotspot [on|off]` · `jetkvm network hostnames [A,B]`
+
+### USB, storage, virtual media
+
+`jetkvm usb status|emulation [on|off]|device [NAME] [on|off]|debugging [on|off]|devices|config`
+`jetkvm storage status|list|download URL FILE|download-status|download-cancel|delete FILE --yes|format --yes`
+`jetkvm media status|check URL|mount SOURCE [--mode cdrom|disk]|mount-installer|unmount`
+
+### Power, overlays, MQTT, cloud
+
+`jetkvm power wake|wol-list|wol-add MAC [--name N] [--broadcast IP]|wol-remove MAC|wol-send MAC [--broadcast IP]`
+`jetkvm tailscale status|enable [on|off]|login --auth-key K|logout|url|only-access [on|off]`
+`jetkvm mqtt status|settings|set JSON|test JSON`
+`jetkvm cloud status|deregister --yes`
+
+The Mini has no ATX controller; power control is Wake-on-LAN.
+
+### Macros, jiggler, updates, system
+
+`jetkvm macros list|set JSON|run NAME|cancel`
+`jetkvm jiggler status|set on|off|config [JSON]`
+`jetkvm update status|check [--pre-release]|auto [on|off]|channel [on|off]|install --yes|url [URL]`
+`jetkvm system reboot --yes|factory-reset --yes|tls [on|off]|session-timeout [MIN]|audio [JSON]|keyboard-layout [L]|timezones|mac [SOURCE]`
+
+Destructive commands honour `--dry-run` and require `--yes`/`-f`/`--force`.
 
 ---
 

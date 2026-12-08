@@ -97,6 +97,13 @@ func runScreenshot(cmd *cobra.Command, args []string) error {
 		}
 		region = &r
 	}
+	if deviceIsJetKVM(cmd) {
+		if flagShotFrames > 1 || flagShotKeepAlive || flagShotUntilStable {
+			return output.NewCodedError("USAGE",
+				"--frames, --keep-alive and --until-stable are not supported on a JetKVM device")
+		}
+		return jetkvmScreenshotCmd.RunE(cmd, args)
+	}
 	if vncTargetConfigured() {
 		return runScreenshotVNC(cmd, region)
 	}
