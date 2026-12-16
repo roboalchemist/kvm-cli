@@ -7,7 +7,7 @@ require (
 	github.com/gorilla/websocket v1.5.3
 	github.com/itchyny/gojq v0.12.19
 	github.com/olekukonko/tablewriter v1.1.4
-	github.com/pion/rtcp v1.2.20
+	github.com/pion/rtcp v1.2.21
 	github.com/pion/rtp v1.10.6
 	github.com/pion/webrtc/v4 v4.2.29
 	github.com/shota3506/onnxruntime-purego v0.0.0-20260315223538-8db8bd7424b2
